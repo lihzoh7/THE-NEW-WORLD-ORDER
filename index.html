@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>New World Order — Receiver (Synced Quiz)</title>
+<style>
+  :root{--accent:#00c6ff}
+  body{font-family:Arial,Helvetica,sans-serif;background:linear-gradient(180deg,#071026,#021222);color:#fff;margin:0;height:100vh;overflow:hidden}
+  /* Welcome overlay */
+  #welcomeOverlay{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;background:linear-gradient(135deg,#0f0c29,#302b63,#24243e);z-index:800;text-align:center;transition:opacity .6s ease}
+  #welcomeOverlay h1,#welcomeOverlay h2,#welcomeOverlay h3,#welcomeOverlay p{margin:6px 0;opacity:0;transform:translateY(8px);transition:opacity .6s, transform .6s;text-shadow:2px 2px 12px rgba(0,0,0,0.6)}
+  #welcomeOverlay.show h1{opacity:1;transform:translateY(0)}
+  #welcomeOverlay.show h2{opacity:1;transform:translateY(0);transition-delay:.35s}
+  #welcomeOverlay.show h3{opacity:1;transform:translateY(0);transition-delay:.7s}
+  #welcomeOverlay.show p{opacity:1;transform:translateY(0);transition-delay:.9s;font-style:italic;color:#a0aec0}
+
+  /* LOGIN OVERLAY */
+  #loginOverlay{position:fixed;inset:0;background:rgba(0,0,0,0.85);display:flex;justify-content:center;align-items:center;z-index:900;flex-direction:column;opacity:0;transition:opacity .5s ease;pointer-events:none}
+  #loginOverlay.show{opacity:1;pointer-events:auto}
+  #loginOverlay div{background:#021222;padding:24px;border-radius:12px;min-width:320px;display:flex;flex-direction:column;align-items:center}
+  #loginOverlay input{width:100%;margin:6px 0;padding:10px;border-radius:8px;border:0}
+  #loginOverlay button{width:100%;margin-top:12px;padding:10px;border-radius:8px;background:var(--accent);color:#021;font-weight:700;cursor:pointer;border:0}
+  #loginMsg{color:#f55;margin-top:8px;font-size:13px;text-align:center}
+
+  /* Top rank / status */
+  #topBar{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:700;background:rgba(0,0,0,0.35);padding:6px 12px;border-radius:10px;font-weight:700;display:flex;gap:12px;align-items:center;font-size:14px}
+
+  /* Main display */
+  #stage{position:fixed;inset:64px 12px 64px 12px;display:flex;align-items:center;justify-content:center;z-index:200}
+  .mediaArea{width:100%;max-width:1280px;height:100%;border-radius:12px;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,0.6)}
+  .mediaArea img,.mediaArea video,.mediaArea audio,.mediaArea iframe{max-width:100%;max-height:100%;width:auto;height:auto;display:block}
+  .overlayQuestion{position:absolute;top:20px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.45);padding:8px 14px;border-radius:8px;font-size:18px;z-index:600}
+
+  /* Countdown big */
+  #countdown{position:absolute;top:50%;right:22px;transform:translateY(-50%);font-size:48px;font-weight:900;color:var(--accent);text-shadow:0 6px 18px rgba(0,0,0,0.6);z-index:600}
+
+  /* Answer UI */
+  #answerUI{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;z-index:600}
+  #answerInput{padding:10px 12px;border-radius:10px;border:0;width:320px;font-size:16px}
+  #answerBtn{padding:10px 14px;border-radius:10px;border:0;cursor:pointer;background:var(--accent);color:#021;font-weight:700}
+
+  /* Player label bottom-left and score bottom-right */
+  #playerLabel{position:fixed;left:12px;bottom:12px;background:rgba(0,0,0,0.4);padding:8px 12px;border-radius:10px;z-index:700;font-weight:700}
+  #scoreLabel{position:fixed;right:12px;bottom:12px;background:rgba(0,0,0,0.4);padding:8px 12px;border-radius:10px;z-index:700;font-weight:700}
+
+  /* Popups */
+  .centerPopup{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#093;color:#032;padding:18px 22px;border-radius:10px;font-weight:800;z-index:1000;box-shadow:0 18px 60px rgba(0,0,0,0.6);cursor:pointer;text-align:center}
+  .finalOverlay{position:fixed;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0.65),rgba(0,0,0,0.8));display:flex;flex-direction:column;justify-content:center;align-items:center;color:#fff;z-index:1100}
+  .finalCard{background:rgba(255,255,255,0.06);padding:28px;border-radius:10px;text-align:center}
+  .logoutBtn{position:fixed;left:16px;bottom:16px;width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:center;font-size:26px;z-index:1200;cursor:pointer}
+  .hidden{display:none}
+  .muted{color:#97a0b5;font-weight:500;font-size:13px}
+
+  /* THANK YOU overlay + hearts */
+  .thankOverlay{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;background:#071026;z-index:1300;color:#fff}
+  .thankCard{font-weight:900;text-align:center}
+  .thankCard h1{font-size:44px;margin:0}
+  .thankCard p{margin-top:10px;font-size:20px;opacity:.9}
+  .hearts{position:absolute;left:0;right:0;bottom:0;top:0;pointer-events:none;overflow:hidden;z-index:1299}
+  .hearts span{position:absolute;left:50%;width:26px;height:26px;display:block;font-size:20px;opacity:0;transform:translateY(0) scale(1);filter:drop-shadow(0 6px 16px rgba(0,0,0,0.35));}
+  @keyframes rise {
+    0%{transform:translateY(30vh) scale(0.8);opacity:0}
+    10%{opacity:1}
+    100%{transform:translateY(-110vh) scale(1.1);opacity:0}
+  }
+</style>
+</head>
+<body>
+
+  <!-- Welcome overlay -->
+  <div id="welcomeOverlay" class="show">
+    <h1 id="w1">Welcome</h1>
+    <h2 id="w2">TO</h2>
+    <h3 id="w3">MUUSTANDI GAMING</h3>
+    <p id="w4">THE NEW WORLD ORDER</p>
+  </div>
+
+  <!-- LOGIN OVERLAY -->
+  <div id="loginOverlay">
+    <div>
+      <h2 style="margin:0 0 12px 0;text-align:center;">Player Login</h2>
+      <input id="loginName" placeholder="Name" />
+      <input id="loginSurname" placeholder="Surname" />
+      <input id="loginID" placeholder="ID Number" />
+      <input id="loginCell" placeholder="Cell Number" />
+      <button id="loginBtn">Login</button>
+      <div id="loginMsg"></div>
+    </div>
+  </div>
+
+  <!-- Top: Rank -->
+  <div id="topBar">Rank: <span id="rankText">—</span> &nbsp;•&nbsp; Players: <span id="playersCount">0</span></div>
+
+  <!-- Stage / media -->
+  <div id="stage">
+    <div class="mediaArea" id="mediaArea">Waiting for host to broadcast...</div>
+    <div class="overlayQuestion" id="questionBox" style="display:none"></div>
+    <div id="countdown" style="display:none">30</div>
+  </div>
+
+  <!-- Answer input -->
+  <div id="answerUI" style="display:none">
+    <input id="answerInput" placeholder="Type answer..." autocomplete="off" />
+    <button id="answerBtn">Answer</button>
+  </div>
+
+  <!-- Player / Score -->
+  <div id="playerLabel">Player: <span id="playerName">—</span></div>
+  <div id="scoreLabel">Score: <span id="playerScore">0</span></div>
+
+  <!-- per-file correct popup (created/managed dynamically) -->
+  <div id="correctPopup" class="centerPopup hidden"></div>
+
+  <!-- final winners popup placeholder -->
+  <div id="finalPopup" class="finalOverlay hidden">
+    <div class="finalCard" id="finalCardInner"></div>
+  </div>
+
+  <!-- logout arrow -->
+  <div id="logoutBtn" class="logoutBtn hidden" title="Logout (back to login)">←</div>
+
+  <!-- thank you overlay placeholder (created dynamically) -->
+  <div id="thankContainer" class="hidden"></div>
+
+<script type="module">
+/* Firebase imports */
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import {
+  getDatabase, ref, onValue, get, runTransaction, set
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+import {
+  getStorage, ref as sRef, getDownloadURL
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
+
+/* --- Your Firebase config --- */
+const firebaseConfig = {
+  apiKey: "AIzaSyBqJTLjxhZBCsvjrTH_cG0fkXlElG6BqTg",
+  authDomain: "tose-ccf8f.firebaseapp.com",
+  databaseURL: "https://tose-ccf8f-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "tose-ccf8f",
+  storageBucket: "tose-ccf8f.firebasestorage.app",
+  messagingSenderId: "475447495901",
+  appId: "1:475447495901:web:9189276a162a3680afdf34"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+const storage = getStorage(app);
+
+/* --- DB refs --- */
+const filesRef = ref(db, 'files');
+const announcementRef = ref(db, 'announcement');
+const playersRef = ref(db, 'players');
+const formsRef = ref(db, 'forms');
+
+/* --- UI elements --- */
+const welcomeOverlay = document.getElementById('welcomeOverlay');
+const loginOverlay = document.getElementById('loginOverlay');
+const loginNameEl = document.getElementById('loginName');
+const loginSurnameEl = document.getElementById('loginSurname');
+const loginIDEl = document.getElementById('loginID');
+const loginCellEl = document.getElementById('loginCell');
+const loginBtn = document.getElementById('loginBtn');
+const loginMsg = document.getElementById('loginMsg');
+
+const topRank = document.getElementById('rankText');
+const playersCountEl = document.getElementById('playersCount');
+const mediaArea = document.getElementById('mediaArea');
+const questionBox = document.getElementById('questionBox');
+const countdownEl = document.getElementById('countdown');
+const answerUI = document.getElementById('answerUI');
+const answerInput = document.getElementById('answerInput');
+const answerBtn = document.getElementById('answerBtn');
+const playerLabel = document.getElementById('playerLabel');
+const playerNameEl = document.getElementById('playerName');
+const scoreEl = document.getElementById('playerScore');
+
+const correctPopup = document.getElementById('correctPopup');
+const finalPopup = document.getElementById('finalPopup');
+const finalCardInner = document.getElementById('finalCardInner');
+const logoutBtn = document.getElementById('logoutBtn');
+const thankContainer = document.getElementById('thankContainer');
+
+/* --- Local state --- */
+let playerKey = null;
+let playerData = null;
+let clientId = localStorage.getItem('muustandi_clientId') || (Math.random().toString(36).slice(2,10));
+localStorage.setItem('muustandi_clientId', clientId);
+
+let currentAnnouncement = null;
+let localTimer = null;
+
+/* --- cached maps & lists --- */
+let filesList = [];
+let formsMap = {};
+let playersMap = {};
+
+/* --- Hold unsubscribe functions so we can cut connection later --- */
+let unsubFiles = null;
+let unsubForms = null;
+let unsubPlayers = null;
+let unsubAnnouncement = null;
+
+/* --- Show welcome then login --- */
+function showWelcomeSequence(){
+  welcomeOverlay.classList.add('show');
+  setTimeout(()=> {
+    welcomeOverlay.style.opacity = '0';
+    setTimeout(()=> {
+      welcomeOverlay.style.display='none';
+      loginOverlay.classList.add('show');
+    },700);
+  }, 4500);
+}
+showWelcomeSequence();
+
+/* --- Load data and keep unsubscribe references --- */
+unsubFiles = onValue(filesRef, snap=>{
+  const v = snap.val() || {};
+  filesList = Object.keys(v).map(k => ({ key:k, ...(v[k] || {}) }));
+  filesList.sort((a,b)=> (Number(a.timestamp||0) - Number(b.timestamp||0)));
+});
+
+unsubForms = onValue(formsRef, snap=>{
+  const v = snap.val() || {};
+  formsMap = v;
+});
+
+unsubPlayers = onValue(playersRef, snap=>{
+  const v = snap.val() || {};
+  playersMap = v || {};
+  // update players count and UI
+  const keys = Object.keys(playersMap);
+  playersCountEl.textContent = keys.length;
+  const arr = keys.map(k => ({ key:k, score: Number(playersMap[k].score || 0) }));
+  arr.sort((a,b)=> b.score - a.score);
+  if(playerKey){
+    const idx = arr.findIndex(x => x.key === playerKey);
+    topRank.textContent = idx >= 0 ? `#${idx+1}` : '-';
+    if(playersMap[playerKey]) scoreEl.textContent = Number(playersMap[playerKey].score || 0);
+  } else {
+    topRank.textContent = '-';
+  }
+});
+
+/* --- Login logic --- */
+loginBtn.onclick = async () => {
+  const name = loginNameEl.value.trim().toLowerCase();
+  const surname = loginSurnameEl.value.trim().toLowerCase();
+  const idnum = loginIDEl.value.trim().toLowerCase();
+  const cell = loginCellEl.value.trim().toLowerCase();
+  if(!name || !surname || !idnum || !cell){
+    loginMsg.textContent = 'All fields are required.';
+    return;
+  }
+  loginMsg.textContent = 'Checking...';
+  try{
+    const formsSnap = await get(formsRef);
+    const formsVal = formsSnap.val() || {};
+    let matchedKey = null;
+    for(const key in formsVal){
+      const f = formsVal[key];
+      if(String(f.name||'').toLowerCase() === name &&
+         String(f.surname||'').toLowerCase() === surname &&
+         String(f.idnum||'').toLowerCase() === idnum &&
+         String(f.cell||'').toLowerCase() === cell){
+        matchedKey = key; break;
+      }
+    }
+    if(!matchedKey){
+      loginMsg.textContent = 'No matching player found. Check your details.'; return;
+    }
+    playerKey = matchedKey;
+    playerData = formsVal[matchedKey];
+    localStorage.setItem('muustandi_playerKey', playerKey);
+    playerNameEl.textContent = `${playerData.name || ''} ${playerData.surname || ''}`.trim();
+    if(!playersMap[playerKey]){
+      await set(ref(db, `players/${playerKey}`), { name: playerData.name || '', surname: playerData.surname || '', score: 0, online: true, loginTime: Date.now() });
+    }
+    scoreEl.textContent = Number((playersMap[playerKey] && playersMap[playerKey].score) || 0);
+    loginOverlay.style.display = 'none';
+    loginMsg.textContent = '';
+    alert('Login successful! You can now play.');
+  }catch(e){ console.error(e); loginMsg.textContent = 'Login failed — try again.'; }
+};
+
+/* --- Utility: clear media display --- */
+function clearMedia(){
+  // pause any playing media and remove to prevent replay
+  const v = mediaArea.querySelector('video, audio');
+  if(v && typeof v.pause === 'function'){ try{ v.pause(); }catch(e){} }
+  mediaArea.innerHTML = 'Waiting for host to broadcast...';
+  questionBox.style.display = 'none';
+  countdownEl.style.display = 'none';
+  answerUI.style.display = 'none';
+  if(localTimer){ clearInterval(localTimer); localTimer = null; }
+}
+
+/* --- Render file into media area --- */
+async function renderFile(a){
+  if(!a || !a.file || !a.file.storagePath) { clearMedia(); return; }
+  if(localTimer){ clearInterval(localTimer); localTimer = null; }
+
+  let url;
+  try{ url = await getDownloadURL(sRef(storage, a.file.storagePath)); }
+  catch(e){ console.error('getDownloadURL failed', e); mediaArea.innerHTML = `<div class="muted">Unable to load file.</div>`; return; }
+
+  const mime = (a.file.mime || '').toLowerCase();
+  let html = '';
+  if(mime.startsWith('image/')){
+    html = `<img src="${url}" alt="${a.file.name || ''}" style="width:100%;height:100%;object-fit:contain" />`;
+  }else if(mime.startsWith('video/')){
+    html = `<video src="${url}" controls autoplay playsinline style="width:100%;height:100%;object-fit:contain"></video>`;
+  }else if(mime.startsWith('audio/')){
+    html = `<audio src="${url}" controls autoplay style="width:90%"></audio>`;
+  }else if((a.file.name || '').toLowerCase().endsWith('.html') || mime.includes('text/html')){
+    html = `<iframe src="${url}" style="width:100%;height:100%;border:0"></iframe>`;
+  }else{
+    html = `<div class="muted">Unsupported file type (${mime || 'unknown'})</div>`;
+  }
+  mediaArea.innerHTML = html;
+
+  // if already answered, prevent playback/replay: pause and hide media, show popup only
+  if(a.firstCorrect){
+    // pause if possible
+    const mediaEl = mediaArea.querySelector('video, audio');
+    if(mediaEl && typeof mediaEl.pause === 'function'){ try{ mediaEl.pause(); }catch(e){} }
+    // hide the media area so it doesn't replay visually
+    mediaArea.innerHTML = `<div class="muted">Answered — waiting for next item...</div>`;
+    questionBox.style.display = 'none';
+    answerUI.style.display = 'none';
+    countdownEl.style.display = 'none';
+    return;
+  }
+
+  if(a.file.question){
+    questionBox.textContent = a.file.question;
+    questionBox.style.display = 'block';
+    if(a.file.answer){
+      answerUI.style.display = 'flex';
+      answerInput.value = '';
+      answerInput.focus();
+    } else {
+      answerUI.style.display = 'none';
+    }
+  } else {
+    questionBox.style.display = 'none';
+    answerUI.style.display = 'none';
+  }
+
+  // countdown
+  const duration = Number(a.duration || a.file.time || 30);
+  function computeRemaining(){
+    const now = Date.now();
+    const end = Number(a.startTime || 0) + (duration * 1000);
+    const remMs = Math.max(0, end - now);
+    return Math.ceil(remMs / 1000);
+  }
+
+  countdownEl.style.display = 'block';
+  countdownEl.textContent = computeRemaining();
+  localTimer = setInterval(()=>{
+    const r = computeRemaining();
+    countdownEl.textContent = r;
+    if(r <= 0){
+      clearInterval(localTimer);
+      localTimer = null;
+      countdownEl.style.display = 'none';
+      // timeout: ask to advance to next file
+      attemptAdvance('timeout');
+    }
+  }, 300);
+}
+
+/* --- Attempt to advance playlist to next file (atomic) --- */
+async function attemptAdvance(reason = 'auto'){
+  try{
+    await runTransaction(announcementRef, current => {
+      const curFileKey = current && (current.fileKey || (current.file && current.file.key));
+      const idx = filesList.findIndex(f => f.key === curFileKey);
+      const nextIdx = (idx >= 0) ? idx + 1 : 0;
+
+      if(current && current._ended) return current;
+
+      if(nextIdx >= filesList.length){
+        const payload = Object.assign({}, current || {});
+        payload._ended = true;
+        payload.playing = false;
+        delete payload._advanceLocked;
+        return payload;
+      }
+
+      const nf = filesList[nextIdx];
+      const duration = Number(nf.time || 30);
+      const payload = {
+        playing: true,
+        startTime: Date.now(),
+        duration: duration,
+        fileKey: nf.key,
+        file: {
+          name: nf.name || '',
+          storagePath: nf.storagePath || nf.storagePath || nf.storagePath,
+          mime: nf.mime || '',
+          question: nf.question || null,
+          answer: nf.answer || null
+        },
+        firstCorrect: null,
+        _advancedBy: clientId
+      };
+      return payload;
+    }, {applyLocally:false});
+  }catch(err){ console.error('advance transaction failed', err); }
+}
+
+/* --- Submit answer (claims firstCorrect atomically) --- */
+async function submitAnswer(answerText){
+  if(!playerKey) return alert('You must login first.');
+  const ans = (answerText || '').trim().toLowerCase();
+  if(!ans) return;
+
+  try{
+    const result = await runTransaction(announcementRef, current => {
+      if(!current) return current;
+      if(current.firstCorrect) return current;
+      if(!current.playing) return current;
+      const correct = current.file && current.file.answer ? String(current.file.answer).trim().toLowerCase() : null;
+      if(!correct) return current;
+      if(ans !== correct) return current;
+      current.firstCorrect = playerKey;
+      current.answeredAt = Date.now();
+      current.playing = false;
+      const duration = Number(current.duration || 30);
+      const now = Date.now();
+      const end = Number(current.startTime || 0) + (duration * 1000);
+      const remSeconds = Math.max(0, Math.ceil((end - now)/1000));
+      current.remainingAward = remSeconds;
+      return current;
+    }, {applyLocally:false});
+
+    if(result.committed){
+      const snapVal = result.snapshot && result.snapshot.val ? result.snapshot.val() : null;
+      const firstCorrect = snapVal && snapVal.firstCorrect;
+      if(firstCorrect === playerKey){
+        const award = Number(snapVal.remainingAward || 0);
+        if(award > 0){
+          const playerScoreRef = ref(db, `players/${playerKey}/score`);
+          await runTransaction(playerScoreRef, cur => Number(cur || 0) + award, {applyLocally:false});
+        }
+      }
+      // UI will update via onValue listener
+    }
+  }catch(e){ console.error('submitAnswer error', e); alert('Submit failed — try again.'); }
+}
+
+/* --- Show a green per-file popup when someone claims the question --- */
+function showCorrectPopup(playerKeyWho, points){
+  const playerName = (playersMap[playerKeyWho] && (playersMap[playerKeyWho].name || (formsMap[playerKeyWho] && formsMap[playerKeyWho].name))) ||
+                     (formsMap[playerKeyWho] && `${formsMap[playerKeyWho].name || ''} ${formsMap[playerKeyWho].surname || ''}`) ||
+                     playerKeyWho;
+  correctPopup.innerHTML = `${escapeHtml(playerName)} — +${points} pts<br/><small style="font-weight:600">Click to dismiss</small>`;
+  correctPopup.classList.remove('hidden');
+
+  // pause/hide media area so it doesn't replay the file visually
+  const mediaEl = mediaArea.querySelector('video, audio');
+  if(mediaEl && typeof mediaEl.pause === 'function'){ try{ mediaEl.pause(); }catch(e){} }
+  mediaArea.innerHTML = `<div class="muted">Answered — ${escapeHtml(playerName)} earned ${points} pts</div>`;
+  questionBox.style.display = 'none';
+  answerUI.style.display = 'none';
+  countdownEl.style.display = 'none';
+
+  const dismiss = () => {
+    correctPopup.classList.add('hidden');
+    correctPopup.removeEventListener('click', dismiss);
+  };
+  correctPopup.addEventListener('click', dismiss);
+  setTimeout(()=>{ correctPopup.classList.add('hidden'); }, 3000);
+}
+
+/* --- Show final winners popup and then THANK YOU with hearts --- */
+function showFinalWinnerAndThanks(){
+  const arr = Object.keys(playersMap).map(k => ({ key: k, score: Number(playersMap[k].score || 0), name: playersMap[k].name || (formsMap[k] && formsMap[k].name) || k }));
+  arr.sort((a,b)=> b.score - a.score);
+  const top = arr[0];
+  finalCardInner.innerHTML = top ? `<div style="font-size:20px;font-weight:900;color:#063">WINNER: ${escapeHtml(top.name || top.key)} — ${top.score} pts</div><div style="margin-top:12px;font-size:14px">Click to continue</div>` : `<div style="font-size:18px;color:#063">No winners</div><div style="margin-top:12px">Click to continue</div>`;
+  finalPopup.classList.remove('hidden');
+
+  const onFinalClick = async () => {
+    finalPopup.classList.add('hidden');
+    finalPopup.removeEventListener('click', onFinalClick);
+
+    // show THANK YOU overlay with hearts
+    showThankYouThenReturn();
+  };
+
+  finalPopup.addEventListener('click', onFinalClick, { once:true });
+}
+
+/* --- Create hearts animation and show THANK YOU, then cut connections and go to login --- */
+function showThankYouThenReturn(){
+  // build overlay
+  const overlay = document.createElement('div');
+  overlay.className = 'thankOverlay';
+  overlay.id = 'muustandiThank';
+  overlay.innerHTML = `<div class="thankCard"><h1>THANK YOU</h1><p>FOR YOUR PARTICIPATION</p></div><div class="hearts" id="heartsRoot"></div>`;
+  document.body.appendChild(overlay);
+
+  // create hearts
+  const heartsRoot = overlay.querySelector('#heartsRoot');
+  const heartCount = 24;
+  for(let i=0;i<heartCount;i++){
+    const s = document.createElement('span');
+    s.innerText = '❤';
+    const left = Math.random()*100;
+    s.style.left = `${left}%`;
+    const dur = 2500 + Math.random()*2200; // 2.5s - 4.7s
+    const delay = Math.random()*600; // stagger
+    s.style.animation = `rise ${dur}ms linear ${delay}ms forwards`;
+    s.style.fontSize = (12 + Math.random()*22) + 'px';
+    heartsRoot.appendChild(s);
+  }
+
+  // after 3s: blank screen, disconnect listeners, reset player's score to 0, and show login overlay
+  setTimeout(async ()=>{
+    // remove overlay visuals (go to blank)
+    overlay.style.transition = 'opacity .4s ease'; overlay.style.opacity = '0';
+    setTimeout(()=>{ if(overlay && overlay.parentNode) overlay.parentNode.removeChild(overlay); }, 420);
+
+    // unsubscribe from live listeners (cut connection)
+    try{
+      if(typeof unsubAnnouncement === 'function') unsubAnnouncement();
+      if(typeof unsubFiles === 'function') unsubFiles();
+      if(typeof unsubForms === 'function') unsubForms();
+      if(typeof unsubPlayers === 'function') unsubPlayers();
+    }catch(e){ console.warn('unsubscribe error', e); }
+
+    // optionally reset player's score to zero (if logged in)
+    try{
+      if(playerKey){
+        await set(ref(db, `players/${playerKey}/score`), 0);
+      }
+    }catch(e){ console.error('error resetting score', e); }
+
+    // clear UI
+    clearMedia();
+    // show login overlay again and reset local state
+    localStorage.removeItem('muustandi_playerKey');
+    playerKey = null; playerData = null;
+    playerNameEl.textContent = '—';
+    scoreEl.textContent = '0';
+    loginOverlay.style.display = '';
+    loginOverlay.classList.add('show');
+  }, 3000);
+}
+
+/* --- Utility escapeHtml --- */
+function escapeHtml(s){ return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]); }
+
+/* --- Listen for announcement changes (store unsubscribe for cut) --- */
+unsubAnnouncement = onValue(announcementRef, async snap => {
+  const a = snap.val();
+  currentAnnouncement = a || null;
+
+  // If announcement marks _ended, show final winners popup once
+  if(currentAnnouncement && currentAnnouncement._ended){
+    clearMedia();
+    setTimeout(()=> showFinalWinnerAndThanks(), 400);
+    return;
+  }
+
+  // If no announcement or playing false and no file => clear UI
+  if(!currentAnnouncement || !currentAnnouncement.playing){
+    if(!currentAnnouncement || !currentAnnouncement.file){
+      clearMedia(); return;
+    }
+    // If there is a file but playing false (answered/paused), render but do not countdown
+    await renderFile(currentAnnouncement);
+    if(currentAnnouncement.firstCorrect){
+      const pk = currentAnnouncement.firstCorrect;
+      const pts = Number(currentAnnouncement.remainingAward || 0);
+      if(pk) showCorrectPopup(pk, pts);
+      // attempt to advance after short delay
+      setTimeout(()=> attemptAdvance('answered'), 900);
+    }
+    return;
+  }
+
+  // playing === true -> show file + countdown
+  await renderFile(currentAnnouncement);
+});
+
+/* --- Bind submit answer --- */
+answerBtn.addEventListener('click', ()=> {
+  const text = answerInput.value;
+  submitAnswer(text);
+});
+
+/* --- Initialize --- */
+clearMedia();
+
+/* --- expose for debug --- */
+window._muustandi = { attemptAdvance, showThankYouThenReturn };
+
+</script>
+</body>
+</html>
